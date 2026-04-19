@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>RequireFinalParameter — Aether Style Guard</title>
+    <meta name="description" content="Error Prone check that requires method and constructor parameters to be declared final whenever they are not reassigned — part of Aether Style Guard, a guard-rail plugin for AI-generated Java code.">
+    <link rel="canonical" href="https://software.splatgames.de/aether-style-guard/RequireFinalParameter">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="RequireFinalParameter — Aether Style Guard">
+    <meta property="og:description" content="Enforce final on every parameter that is never reassigned, so the shape of a method signature tells you immediately which parameters the body might mutate.">
+    <meta property="og:url" content="https://software.splatgames.de/aether-style-guard/RequireFinalParameter">
+    <meta property="og:site_name" content="Aether Style Guard">
+    <meta name="twitter:card" content="summary">
+    <meta name="theme-color" content="#0891b2">
+    <noscript>
+        <style>
+            .tab-bar { display: none !important; }
+            .example { display: block !important; }
+            .example + .example { margin-top: var(--s-4); }
+        </style>
+    </noscript>
+    <!-- STYLE-BLOCK:v1 — keep identical across all pages -->
+    <style>
+        :root {
+            --c-bg: #f7f8fa;
+            --c-surface: #ffffff;
+            --c-surface-2: #eef1f5;
+            --c-border: #d8dde5;
+            --c-text: #0f172a;
+            --c-text-muted: #475569;
+            --c-link: #0e7490;
+            --c-link-hover: #155e75;
+            --c-brand: #0891b2;
+            --c-code-bg: #0f172a;
+            --c-code-fg: #e2e8f0;
+            --c-code-kw: #7dd3fc;
+            --c-code-type: #c4b5fd;
+            --c-code-str: #86efac;
+            --c-code-com: #94a3b8;
+            --c-code-num: #fca5a5;
+            --c-sev-error-bg: #fee2e2;
+            --c-sev-error-fg: #991b1b;
+            --c-sev-error-bd: #fecaca;
+            --c-sev-warn-bg: #fef3c7;
+            --c-sev-warn-fg: #92400e;
+            --c-sev-warn-bd: #fde68a;
+            --c-bad-bd: #dc2626;
+            --c-good-bd: #16a34a;
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+            --fs-xs: 0.8125rem;
+            --fs-sm: 0.875rem;
+            --fs-base: 1rem;
+            --fs-lg: 1.125rem;
+            --fs-xl: 1.375rem;
+            --fs-2xl: 1.75rem;
+            --fs-3xl: 2.25rem;
+
+            --s-1: 4px;
+            --s-2: 8px;
+            --s-3: 12px;
+            --s-4: 16px;
+            --s-5: 24px;
+            --s-6: 32px;
+            --s-7: 48px;
+            --s-8: 64px;
+
+            --r-sm: 4px;
+            --r-md: 8px;
+            --r-lg: 12px;
+
+            --sh-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --sh-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --c-bg: #0b1220;
+                --c-surface: #111a2c;
+                --c-surface-2: #16213a;
+                --c-border: #243049;
+                --c-text: #e2e8f0;
+                --c-text-muted: #94a3b8;
+                --c-link: #67e8f9;
+                --c-link-hover: #a5f3fc;
+                --c-brand: #22d3ee;
+                --c-sev-error-bg: #450a0a;
+                --c-sev-error-fg: #fecaca;
+                --c-sev-error-bd: #7f1d1d;
+                --c-sev-warn-bg: #422006;
+                --c-sev-warn-fg: #fde68a;
+                --c-sev-warn-bd: #78350f;
+                --sh-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+                --sh-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+            }
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        img { max-width: 100%; height: auto; }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--c-bg);
+            color: var(--c-text);
+            font-size: var(--fs-base);
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: var(--s-2);
+            background: var(--c-brand);
+            color: #ffffff;
+            padding: var(--s-2) var(--s-4);
+            border-radius: var(--r-sm);
+            text-decoration: none;
+            font-weight: 600;
+            z-index: 100;
+        }
+        .skip-link:focus { left: var(--s-2); }
+
+        .shell {
+            max-width: 880px;
+            margin-inline: auto;
+            padding-inline: var(--s-4);
+        }
+
+        a {
+            color: var(--c-link);
+            text-decoration: underline;
+            text-underline-offset: 0.18em;
+            text-decoration-thickness: 1px;
+            transition: color 120ms ease;
+        }
+        a:hover { color: var(--c-link-hover); text-decoration-thickness: 2px; }
+
+        :focus-visible {
+            outline: 2px solid var(--c-brand);
+            outline-offset: 2px;
+            border-radius: var(--r-sm);
+        }
+
+        .site-header {
+            background: var(--c-surface);
+            border-bottom: 1px solid var(--c-border);
+            padding-block: var(--s-4);
+        }
+        .site-header .shell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--s-4);
+            flex-wrap: wrap;
+        }
+        .wordmark {
+            font-weight: 700;
+            font-size: var(--fs-lg);
+            color: var(--c-text);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            font-family: var(--font-mono);
+            letter-spacing: -0.01em;
+        }
+        .wordmark .mark {
+            display: inline-block;
+            width: 0.75em;
+            height: 0.75em;
+            background: var(--c-brand);
+            border-radius: 2px;
+            margin-right: 0.45em;
+            box-shadow: var(--sh-sm);
+        }
+        .site-header nav {
+            display: flex;
+            gap: var(--s-5);
+            align-items: center;
+        }
+        .site-header nav a {
+            color: var(--c-text-muted);
+            text-decoration: none;
+            font-size: var(--fs-sm);
+            font-weight: 500;
+        }
+        .site-header nav a:hover { color: var(--c-link); }
+
+        .breadcrumb {
+            padding-block: var(--s-4);
+            font-size: var(--fs-sm);
+            color: var(--c-text-muted);
+        }
+        .breadcrumb ol {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            gap: var(--s-2);
+            flex-wrap: wrap;
+        }
+        .breadcrumb li + li::before {
+            content: "›";
+            margin-right: var(--s-2);
+            color: var(--c-text-muted);
+        }
+        .breadcrumb a {
+            color: var(--c-text-muted);
+            text-decoration: none;
+        }
+        .breadcrumb a:hover { color: var(--c-link); text-decoration: underline; }
+        .breadcrumb [aria-current="page"] { color: var(--c-text); font-weight: 500; }
+
+        main { padding-block: var(--s-5) var(--s-8); }
+
+        article { background: transparent; }
+
+        .page-header {
+            padding-bottom: var(--s-5);
+            border-bottom: 1px solid var(--c-border);
+            margin-bottom: var(--s-6);
+        }
+        .page-header h1 {
+            font-size: var(--fs-3xl);
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            margin: 0 0 var(--s-4);
+            font-family: var(--font-mono);
+            line-height: 1.15;
+            word-break: break-word;
+        }
+        .page-header .meta {
+            display: flex;
+            align-items: center;
+            gap: var(--s-4);
+            flex-wrap: wrap;
+        }
+        .page-header .summary {
+            margin: 0;
+            color: var(--c-text-muted);
+            font-size: var(--fs-lg);
+            line-height: 1.5;
+            flex: 1 1 300px;
+        }
+        .page-header .summary code {
+            font-family: var(--font-mono);
+            background: var(--c-surface-2);
+            padding: 0.1em 0.35em;
+            border-radius: var(--r-sm);
+            font-size: 0.92em;
+            color: var(--c-text);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.22em 0.8em;
+            border-radius: 999px;
+            font-size: var(--fs-xs);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border: 1px solid;
+            font-family: var(--font-mono);
+            white-space: nowrap;
+        }
+        .badge--error {
+            background: var(--c-sev-error-bg);
+            color: var(--c-sev-error-fg);
+            border-color: var(--c-sev-error-bd);
+        }
+        .badge--warning {
+            background: var(--c-sev-warn-bg);
+            color: var(--c-sev-warn-fg);
+            border-color: var(--c-sev-warn-bd);
+        }
+
+        section { margin-top: 0; }
+        section + section { margin-top: var(--s-7); }
+
+        h2 {
+            font-size: var(--fs-xl);
+            font-weight: 600;
+            letter-spacing: -0.005em;
+            margin: 0 0 var(--s-4);
+            padding-top: var(--s-5);
+            border-top: 1px solid var(--c-border);
+        }
+        section:first-of-type h2 { border-top: none; padding-top: 0; }
+        h3 {
+            font-size: var(--fs-lg);
+            font-weight: 600;
+            margin: var(--s-5) 0 var(--s-3);
+        }
+        p { margin: 0 0 var(--s-4); }
+        ul, ol { margin: 0 0 var(--s-4); padding-left: var(--s-5); }
+        li { margin-bottom: var(--s-2); }
+        li::marker { color: var(--c-text-muted); }
+
+        :not(pre) > code {
+            font-family: var(--font-mono);
+            background: var(--c-surface-2);
+            padding: 0.1em 0.4em;
+            border-radius: var(--r-sm);
+            font-size: 0.9em;
+            border: 1px solid var(--c-border);
+        }
+
+        pre {
+            background: var(--c-code-bg);
+            color: var(--c-code-fg);
+            padding: var(--s-4) var(--s-5);
+            border-radius: var(--r-md);
+            overflow-x: auto;
+            font-size: var(--fs-sm);
+            line-height: 1.6;
+            border: 1px solid var(--c-border);
+            margin: 0;
+            position: relative;
+            font-family: var(--font-mono);
+        }
+        pre code {
+            font-family: inherit;
+            background: none;
+            padding: 0;
+            border: 0;
+            color: inherit;
+            font-size: inherit;
+        }
+        .kw { color: var(--c-code-kw); font-weight: 500; }
+        .type { color: var(--c-code-type); }
+        .str { color: var(--c-code-str); }
+        .com { color: var(--c-code-com); font-style: italic; }
+        .num { color: var(--c-code-num); }
+        .ann { color: var(--c-code-type); }
+
+        .copy {
+            position: absolute;
+            top: var(--s-3);
+            right: var(--s-3);
+            background: rgba(226, 232, 240, 0.08);
+            color: var(--c-code-fg);
+            border: 1px solid rgba(226, 232, 240, 0.18);
+            border-radius: var(--r-sm);
+            padding: 4px 10px;
+            font-size: var(--fs-xs);
+            font-family: var(--font-sans);
+            font-weight: 500;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease;
+        }
+        pre:hover .copy, .copy:focus-visible { opacity: 1; }
+        .copy:hover { background: rgba(226, 232, 240, 0.16); border-color: rgba(226, 232, 240, 0.3); }
+        .copy[disabled] { cursor: default; opacity: 1; background: rgba(134, 239, 172, 0.18); border-color: rgba(134, 239, 172, 0.35); }
+        @media (hover: none) { .copy { opacity: 1; } }
+
+        .examples {
+            display: block;
+            margin-top: var(--s-4);
+        }
+        .tab-bar {
+            display: flex;
+            gap: var(--s-1);
+            background: var(--c-surface-2);
+            border: 1px solid var(--c-border);
+            border-radius: var(--r-md);
+            padding: 4px;
+            margin-bottom: var(--s-4);
+        }
+        .tab-bar button {
+            flex: 1;
+            background: transparent;
+            border: 0;
+            color: var(--c-text-muted);
+            font-family: var(--font-sans);
+            font-size: var(--fs-sm);
+            font-weight: 600;
+            padding: var(--s-2) var(--s-3);
+            border-radius: var(--r-sm);
+            cursor: pointer;
+            transition: background 150ms ease, color 150ms ease;
+        }
+        .tab-bar button[aria-selected="true"] {
+            background: var(--c-surface);
+            color: var(--c-text);
+            box-shadow: var(--sh-sm);
+        }
+        .tab-bar button:hover { color: var(--c-text); }
+        .example {
+            display: none;
+            margin: 0;
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: var(--r-md);
+            overflow: hidden;
+            box-shadow: var(--sh-sm);
+        }
+        .example.is-active { display: block; }
+        .example figcaption {
+            font-size: var(--fs-xs);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: var(--s-3) var(--s-4);
+            color: var(--c-text-muted);
+            border-bottom: 1px solid var(--c-border);
+            background: var(--c-surface-2);
+        }
+        .example--bad { border-left: 3px solid var(--c-bad-bd); }
+        .example--bad figcaption { color: var(--c-bad-bd); }
+        .example--good { border-left: 3px solid var(--c-good-bd); }
+        .example--good figcaption { color: var(--c-good-bd); }
+        .example pre { border: 0; border-radius: 0; }
+
+
+        dl { margin: var(--s-4) 0; }
+        dt {
+            font-family: var(--font-mono);
+            font-size: var(--fs-sm);
+            margin-top: var(--s-4);
+            margin-bottom: var(--s-2);
+        }
+        dt:first-child { margin-top: 0; }
+        dt code {
+            color: var(--c-brand);
+            background: var(--c-surface-2);
+            border-color: var(--c-border);
+        }
+        dd {
+            margin: 0 0 var(--s-3);
+            padding-left: var(--s-4);
+            color: var(--c-text-muted);
+            border-left: 2px solid var(--c-border);
+        }
+
+        .lede {
+            font-size: var(--fs-xl);
+            color: var(--c-text-muted);
+            margin: 0 0 var(--s-6);
+            max-width: 680px;
+            line-height: 1.5;
+        }
+        .rule-grid {
+            list-style: none;
+            padding: 0;
+            margin: var(--s-5) 0;
+            display: grid;
+            gap: var(--s-4);
+            grid-template-columns: 1fr;
+        }
+        @media (min-width: 768px) {
+            .rule-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .rule-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: var(--r-md);
+            padding: var(--s-5);
+            box-shadow: var(--sh-sm);
+            transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+            display: flex;
+            flex-direction: column;
+            gap: var(--s-3);
+            margin: 0;
+            position: relative;
+        }
+        .rule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--sh-md);
+            border-color: var(--c-brand);
+        }
+        .rule-card h3 {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: var(--fs-lg);
+        }
+        .rule-card h3 a {
+            color: var(--c-text);
+            text-decoration: none;
+        }
+        .rule-card h3 a:hover { color: var(--c-link); }
+        .rule-card h3 a::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+        .rule-card p {
+            margin: 0;
+            color: var(--c-text-muted);
+            font-size: var(--fs-sm);
+            line-height: 1.55;
+        }
+
+        .site-footer {
+            border-top: 1px solid var(--c-border);
+            background: var(--c-surface);
+            padding-block: var(--s-6);
+            margin-top: var(--s-8);
+            color: var(--c-text-muted);
+            font-size: var(--fs-sm);
+        }
+        .site-footer p { margin: 0 0 var(--s-2); }
+        .site-footer p:last-child { margin: 0; }
+        .site-footer a { color: var(--c-text-muted); }
+        .site-footer a:hover { color: var(--c-link); }
+
+        @media print {
+            .site-header nav, .breadcrumb, .site-footer a, .tab-bar, .copy, .skip-link { display: none !important; }
+            body { background: #fff; color: #000; }
+            pre { white-space: pre-wrap; background: #f4f4f4; color: #000; border: 1px solid #666; }
+            a { color: #000; text-decoration: underline; }
+            .badge { border: 1px solid #000; }
+        }
+    </style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+    <div class="shell">
+        <a class="wordmark" href="./"><span class="mark"></span>aether-style-guard</a>
+        <nav aria-label="Primary">
+            <a href="./">Rules</a>
+            <a href="https://github.com/aether-framework-labs/aether-style-guard">Repository</a>
+            <a href="https://github.com/aether-framework-labs/aether-style-guard/blob/main/LICENSE">License</a>
+        </nav>
+    </div>
+</header>
+
+<nav class="breadcrumb shell" aria-label="Breadcrumb">
+    <ol>
+        <li><a href="./">Home</a></li>
+        <li aria-current="page">RequireFinalParameter</li>
+    </ol>
+</nav>
+
+<main id="main" class="shell">
+    <article>
+        <header class="page-header">
+            <h1>RequireFinalParameter</h1>
+            <div class="meta">
+                <span class="badge badge--error">Error</span>
+                <p class="summary">Parameters that are never reassigned must be declared <code>final</code></p>
+            </div>
+        </header>
+
+        <section id="summary" aria-labelledby="summary-h">
+            <h2 id="summary-h">Summary</h2>
+            <p>
+                Every method and constructor parameter that is never reassigned or mutated
+                inside the body must be declared <code>final</code>. Parameters that the
+                body <em>does</em> reassign are left alone — the rule is scoped to
+                parameters whose final-ness is already an invariant, it just makes that
+                invariant visible at the signature. An automatic fix inserts the
+                <code>final</code> keyword after any existing annotations and before the
+                type.
+            </p>
+        </section>
+
+        <section id="rationale" aria-labelledby="rationale-h">
+            <h2 id="rationale-h">Why this rule</h2>
+            <p>
+                In well-written Java, the vast majority of parameters are already
+                effectively final — the method body reads them and passes them around but
+                never reassigns them. Declaring that intent explicitly with the
+                <code>final</code> keyword turns a runtime fact into a signature-level
+                promise: a reviewer scanning the method declaration can tell, without
+                reading a single line of the body, which parameters might get rebound.
+                The cases where a parameter <em>is</em> reassigned stand out as the
+                exception they should be.
+            </p>
+            <p>
+                AI coding assistants tend to drift here. One method in a generated file
+                marks all parameters <code>final</code>, the next forgets, the third does
+                half. The inconsistency is not semantically wrong, but it forces every
+                diff reviewer to re-establish the convention mentally. Collapsing the
+                decision into a compile-time rule removes the drift entirely — the model
+                can emit whatever it likes and the auto-fix rewrites the parameter list
+                into the house style.
+            </p>
+            <p>
+                The rule also catches a narrow but real class of bugs: parameter
+                reassignment that was meant to be a field assignment. When
+                <code>value = value + 1</code> is flagged as "mutated parameter" while
+                <code>this.value = this.value + 1</code> is not, it becomes very hard to
+                accidentally mutate the caller's view of an immutable-looking argument.
+            </p>
+        </section>
+
+        <section id="examples" aria-labelledby="examples-h">
+            <h2 id="examples-h">Examples</h2>
+            <div class="examples" data-examples>
+                <div class="tab-bar" role="tablist" aria-label="Example pair">
+                    <button type="button" role="tab" aria-selected="true" data-tab="bad">Flagged</button>
+                    <button type="button" role="tab" aria-selected="false" data-tab="good">Compliant</button>
+                </div>
+                <figure class="example example--bad is-active" data-pane="bad">
+                    <figcaption>Flagged</figcaption>
+<pre><code><span class="kw">class</span> <span class="type">Greeter</span> {
+    <span class="com">// 'name' and 'salutation' are never reassigned — missing 'final'.</span>
+    <span class="type">String</span> greet(<span class="type">String</span> name, <span class="type">String</span> salutation) {
+        <span class="kw">return</span> salutation + <span class="str">", "</span> + name + <span class="str">"!"</span>;
+    }
+
+    <span class="com">// 'value' IS mutated — this one is fine and NOT flagged.</span>
+    <span class="kw">int</span> incrementOnce(<span class="kw">int</span> value) {
+        value = value + <span class="num">1</span>;
+        <span class="kw">return</span> value;
+    }
+}</code></pre>
+                    <button class="copy" type="button" aria-label="Copy flagged code">Copy</button>
+                </figure>
+                <figure class="example example--good" data-pane="good">
+                    <figcaption>Compliant</figcaption>
+<pre><code><span class="kw">class</span> <span class="type">Greeter</span> {
+    <span class="type">String</span> greet(<span class="kw">final</span> <span class="type">String</span> name, <span class="kw">final</span> <span class="type">String</span> salutation) {
+        <span class="kw">return</span> salutation + <span class="str">", "</span> + name + <span class="str">"!"</span>;
+    }
+
+    <span class="com">// Still unannotated — reassignment is allowed, the rule stays silent.</span>
+    <span class="kw">int</span> incrementOnce(<span class="kw">int</span> value) {
+        value = value + <span class="num">1</span>;
+        <span class="kw">return</span> value;
+    }
+}</code></pre>
+                    <button class="copy" type="button" aria-label="Copy compliant code">Copy</button>
+                </figure>
+            </div>
+        </section>
+
+        <section id="autofix" aria-labelledby="autofix-h">
+            <h2 id="autofix-h">Auto-fix</h2>
+            <p>
+                The rule ships with an Error Prone <code>SuggestedFix</code> that inserts
+                <code>final </code> immediately before the parameter type, which places it
+                <em>after</em> any existing annotations. So
+                <code>@NotNull String name</code> becomes
+                <code>@NotNull final String name</code>, not
+                <code>final @NotNull String name</code>. Apply the fix across a module with
+                Error Prone's patch mode:
+            </p>
+<pre><code><span class="com"># Bulk auto-fix one module in place</span>
+mvn compile -Pstyleguard -pl &lt;module&gt; \
+    -Dstyleguard.extra.args=<span class="str">"-XepPatchChecks:RequireFinalParameter -XepPatchLocation:IN_PLACE"</span></code><button class="copy" type="button" aria-label="Copy command">Copy</button></pre>
+            <p>
+                The detection of "is this parameter mutated?" covers direct assignment
+                (<code>p = …</code>), compound assignment (<code>p += …</code>,
+                <code>p *= …</code>, etc.) and pre/post-increment/decrement
+                (<code>p++</code>, <code>++p</code>, <code>p--</code>,
+                <code>--p</code>).
+            </p>
+        </section>
+
+        <section id="exclusions" aria-labelledby="exclusions-h">
+            <h2 id="exclusions-h">When this rule does not fire</h2>
+            <ul>
+                <li>Parameters that the body actually reassigns or mutates via <code>=</code>, compound assignment, or <code>++</code>/<code>--</code>.</li>
+                <li>Parameters that already carry the <code>final</code> modifier.</li>
+                <li><strong>Compact record constructors</strong> (<code>public Foo { … }</code>) — their synthetic parameter list mirrors the record header, and the <code>final</code> keyword cannot be placed on a record header component, so the checker skips them entirely. Explicit canonical constructors of records remain checked and can legitimately carry <code>final</code>.</li>
+                <li>Code produced by recognised code generators (Lombok's <code>@Generated</code>, <code>javax.annotation.processing.Generated</code>, legacy <code>javax.annotation.Generated</code>).</li>
+            </ul>
+            <p>
+                Abstract, interface (<code>abstract</code>, <code>default</code>,
+                <code>static</code>) and native method declarations are <strong>not</strong>
+                exempt. <code>final</code> on a body-less parameter has no runtime effect,
+                but the rule treats signatures as a style contract: making the keyword
+                mandatory at the declaration site keeps every method in the codebase
+                visually consistent and removes a drift vector for AI-generated code.
+                The only place where the rule steps back is where <code>final</code> is
+                syntactically impossible — the record header <code>record Foo(Object obj)</code>
+                and its compact canonical constructor.
+            </p>
+        </section>
+
+        <section id="see-also" aria-labelledby="see-also-h">
+            <h2 id="see-also-h">See also</h2>
+            <ul>
+                <li><a href="./RequireThisPrefix">RequireThisPrefix</a> — the companion rule for field accesses; together these two cover the most common AI-shadowing class of bugs.</li>
+                <li><a href="./RequireParameterNullness">RequireParameterNullness</a> — stacks cleanly with this rule; the resulting signature reads <code>@NotNull final String name</code>.</li>
+                <li><a href="./">Back to the rule index</a></li>
+            </ul>
+        </section>
+    </article>
+</main>
+
+<footer class="site-footer">
+    <div class="shell">
+        <p>Aether Style Guard · MIT License · © 2025–2026 Splatgames.de Software and Contributors</p>
+        <p><a href="https://github.com/aether-framework-labs/aether-style-guard">Source on GitHub</a></p>
+    </div>
+</footer>
+
+<!-- SCRIPT-BLOCK:v1 — keep identical across all pages -->
+<script>
+    (function () {
+        'use strict';
+
+        // Mobile-only tab switching for Bad/Good example pairs.
+        document.querySelectorAll('[data-examples]').forEach(function (group) {
+            var buttons = group.querySelectorAll('[role="tab"]');
+            var panes = group.querySelectorAll('[data-pane]');
+            if (!buttons.length || !panes.length) return;
+
+            // Ensure the initial active pane matches the initial selected tab.
+            var initial = null;
+            buttons.forEach(function (b) { if (b.getAttribute('aria-selected') === 'true') initial = b.dataset.tab; });
+            if (!initial) initial = buttons[0].dataset.tab;
+            panes.forEach(function (p) { p.classList.toggle('is-active', p.dataset.pane === initial); });
+
+            buttons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var target = btn.dataset.tab;
+                    buttons.forEach(function (b) { b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
+                    panes.forEach(function (p) { p.classList.toggle('is-active', p.dataset.pane === target); });
+                });
+            });
+        });
+
+        // Copy-to-clipboard buttons.
+        document.querySelectorAll('.copy').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var pre = btn.closest('pre') || (btn.parentElement && btn.parentElement.querySelector('pre'));
+                var code = pre ? pre.querySelector('code') : null;
+                if (!code) return;
+                var text = code.innerText;
+                var original = btn.textContent;
+                var done = function (label) {
+                    btn.textContent = label;
+                    btn.disabled = true;
+                    setTimeout(function () { btn.textContent = original; btn.disabled = false; }, 1500);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function () { done('Copied!'); }, function () { done('Copy failed'); });
+                } else {
+                    try {
+                        var ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.setAttribute('readonly', '');
+                        ta.style.position = 'absolute';
+                        ta.style.left = '-9999px';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        done('Copied!');
+                    } catch (e) {
+                        done('Copy failed');
+                    }
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Aether Style Guard - Code Owners
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-security/managing-repository-settings/about-code-owners
+
+# Default owner for everything in this repo
+* @splatcrafter
+
+# Build and release infrastructure
+/.github/            @splatcrafter
+/pom.xml             @splatcrafter
+/checkstyle.xml      @splatcrafter
+/dependency-check-suppressions.xml @splatcrafter
+
+# Legal and governance
+/LICENSE             @splatcrafter
+/DCO                 @splatcrafter
+/KEYS                @splatcrafter
+/SECURITY.md         @splatcrafter
+/AI_USAGE.md         @splatcrafter
+/CODE_OF_CONDUCT.md  @splatcrafter
