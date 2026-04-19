@@ -12,6 +12,14 @@ _No unreleased changes yet._
 
 ---
 
+## [0.1.1] - 2026-04-19
+
+### Fixed
+
+- **`RequireParameterNullness`** no longer flags varargs with a primitive element type (e.g. `int... values`, `boolean... flags`). The compiler synthesises the backing array at the call site, so such parameters are never `null` under normal invocation and an annotation would only add noise. Reference-type varargs (`String...`) are still flagged because the array reference itself can legitimately be `null`.
+
+---
+
 ## [0.1.0] - 2026-04-11
 
 ### 🎉 Initial Release

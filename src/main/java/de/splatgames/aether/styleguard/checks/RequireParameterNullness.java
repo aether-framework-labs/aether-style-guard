@@ -50,6 +50,9 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  *   <li>the parameter type is a reference type &mdash; primitives are skipped because they can
  *       never be {@code null};</li>
+ *   <li>the parameter is not a varargs with a primitive element type &mdash; the compiler
+ *       synthesises the backing array at the call site, so an {@code int...} parameter is never
+ *       {@code null} under normal invocation and an annotation would only add noise;</li>
  *   <li>the parameter does not yet carry any annotation listed in
  *       {@link Annotations#NOT_NULL_FQNS} or {@link Annotations#NULLABLE_FQNS};</li>
  *   <li>the parameter is not the hidden {@code this} receiver parameter of an inner method;</li>
@@ -155,6 +158,20 @@ public final class RequireParameterNullness extends BugChecker implements BugChe
         if (type == null || type.isPrimitive()) {
             return true;
         }
+        if (isPrimitiveVarargs(parameter, type)) {
+            return true;
+        }
         return NullnessAnnotations.hasAnyNullnessAnnotation(parameter, state);
+    }
+
+    private static boolean isPrimitiveVarargs(@NotNull final VariableTree parameter,
+                                              @NotNull final Type type) {
+        final Symbol sym = ASTHelpers.getSymbol(parameter);
+        if (sym == null || (sym.flags() & Flags.VARARGS) == 0L) {
+            return false;
+        }
+        return type instanceof Type.ArrayType arr
+                && arr.elemtype != null
+                && arr.elemtype.isPrimitive();
     }
 }

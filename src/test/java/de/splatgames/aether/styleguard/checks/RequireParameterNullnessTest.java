@@ -59,6 +59,43 @@ class RequireParameterNullnessTest {
     }
 
     @Test
+    void allowsAllPrimitiveParameters() {
+        this.helper
+                .addSourceLines(
+                        "Foo.java",
+                        "class Foo {",
+                        "  void take(boolean a, byte b, short c, int d, long e, float f, double g, char h) {}",
+                        "  void mixed(int x, final long y) {}",
+                        "}")
+                .doTest();
+    }
+
+    @Test
+    void allowsPrimitiveVarargs() {
+        this.helper
+                .addSourceLines(
+                        "Foo.java",
+                        "class Foo {",
+                        "  void sum(int... values) {}",
+                        "  void flags(boolean... values) {}",
+                        "  void bytes(byte... values) {}",
+                        "}")
+                .doTest();
+    }
+
+    @Test
+    void flagsReferenceVarargs() {
+        this.helper
+                .addSourceLines(
+                        "Foo.java",
+                        "class Foo {",
+                        "  // BUG: Diagnostic contains: @NotNull or @Nullable",
+                        "  void take(String... values) {}",
+                        "}")
+                .doTest();
+    }
+
+    @Test
     void allowsJetBrainsNotNull() {
         this.helper
                 .addSourceLines(
