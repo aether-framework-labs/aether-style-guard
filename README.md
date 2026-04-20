@@ -61,7 +61,7 @@ The project **dogfoods every single rule** through its own `selfcheck` Maven pro
           <path>
             <groupId>de.splatgames.aether.styleguard.labs</groupId>
             <artifactId>aether-style-guard</artifactId>
-            <version>0.1.0</version>
+            <version>0.1.1</version>
           </path>
         </annotationProcessorPaths>
       </configuration>
@@ -120,7 +120,7 @@ The plugin accepts nullness annotations from every major Java ecosystem, so proj
 <dependency>
   <groupId>de.splatgames.aether.styleguard.labs</groupId>
   <artifactId>aether-style-guard</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -129,12 +129,12 @@ The plugin accepts nullness annotations from every major Java ecosystem, so proj
 
 ```groovy
 // Groovy
-errorprone 'de.splatgames.aether.styleguard.labs:aether-style-guard:0.1.0'
+errorprone 'de.splatgames.aether.styleguard.labs:aether-style-guard:0.1.1'
 ```
 
 ```kotlin
 // Kotlin
-errorprone("de.splatgames.aether.styleguard.labs:aether-style-guard:0.1.0")
+errorprone("de.splatgames.aether.styleguard.labs:aether-style-guard:0.1.1")
 ```
 
 </details>
